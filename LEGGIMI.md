@@ -27,3 +27,5 @@ Vista libera e robot spostabile (`src/components/ScenePreview.svelte`, `SpikeSim
 - la scena si vede anche prima di avviare il programma, quando sono caricati robot e tappeto;
 - trascinando lo sfondo si gira la vista, la rotellina fa lo zoom, tasto destro o Maiusc + trascina sposta la vista, doppio clic la riporta all'inizio;
 - trascinando il robot lo si sposta: da fermi cambia la posizione di partenza, durante l'esecuzione sposta il robot in corsa; i pulsanti in basso lo girano di 1° o 15°.
+
+Cartella `modelli/campo-bioglow/`: campo BIOGLOW 2026-27 con i modelli delle missioni. Modelli e posizioni dal progetto FLL Sim di martijas (github.com/martijas/fll-sim), pezzi dalla LDraw Parts Library (CC BY 4.0). **Non** sono coperti dalla GPL: vedi `CREDITI.txt` nella cartella.

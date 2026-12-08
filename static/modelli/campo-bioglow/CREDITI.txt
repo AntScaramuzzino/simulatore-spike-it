@@ -1,0 +1,20 @@
+Campo FLL Challenge 2026-27 BIOGLOW con i modelli delle missioni
+File: Campo_FLL_2026-27_BIOGLOW_con_missioni.spk (scena per il Simulatore SPIKE in italiano)
+
+Come si usa: nel simulatore carica prima il robot, poi icona della scena > Carica > Carica scena completa.
+
+Che cosa contiene
+- il tavolo (2362 x 1143 mm) con il tappeto BIOGLOW (2000 x 1140 mm, appoggiato al bordo sud);
+- 16 modelli LEGO per le 15 missioni (M01, base di M01, M02, M03, M04, M05, M06-07, M08-09, M10 a e b, M11, M12 e il suo palo, M13, M14, M15).
+
+Origine
+- Modelli e posizioni: progetto FLL Sim di martijas (github.com/martijas/fll-sim), che li ha ricostruiti pezzo per pezzo
+  dalle istruzioni ufficiali e posati sui segni del tappeto. Il progetto non dichiara una licenza: i modelli restano
+  del loro autore e non sono coperti dalla GPL di questo simulatore. Su richiesta dell'autore verranno rimossi.
+- Geometria dei pezzi: LDraw Parts Library (library.ldraw.org), CC BY 4.0.
+- Immagine del tappeto: ritaglio dal Robot Game Rulebook ufficiale; (c) FIRST e Gruppo LEGO, per le attivita FIRST LEGO League.
+
+Limiti
+- I modelli sono fermi: il robot non li urta e non li aziona, ci passa attraverso. Non c'e calcolo del punteggio.
+- Le posizioni non sono state verificate su un tavolo vero; alcuni modelli sul lato nord sporgono oltre il bordo.
+- La scena e pesante (circa 1,6 milioni di triangoli): su computer lenti la vista puo andare a scatti.

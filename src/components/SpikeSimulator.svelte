@@ -441,6 +441,19 @@
                 <li><a class="underline" href="modelli/Scena_WRO_InHouse_Livello1.spk" download>Scena di gara WRO (esempio dell'autore)</a></li>
                 <li><a class="underline" href="modelli/Programma_di_prova.llsp3" download>Programma di prova</a> (motori C+D, avanti 2 rotazioni)</li>
             </ul>
+            <div class="font-bold mt-2">Campo BIOGLOW 2026-27 con le missioni</div>
+            <ul class="list-disc ml-6 mt-1">
+                <li>
+                    <a class="underline" href="modelli/campo-bioglow/Campo_FLL_2026-27_BIOGLOW_con_missioni.spk" download
+                        >Tavolo, tappeto e modelli delle 15 missioni</a
+                    > (scena pesante; i modelli sono fermi, il robot non li urta)
+                </li>
+            </ul>
+            <div class="text-xs text-gray-600 mt-1">
+                Modelli e posizioni dal progetto <a class="underline" href="https://github.com/martijas/fll-sim" target="_blank">FLL Sim</a>
+                di martijas; pezzi dalla LDraw Parts Library (CC BY 4.0).
+                <a class="underline" href="modelli/campo-bioglow/CREDITI.txt" target="_blank">Crediti e limiti</a>
+            </div>
             <div class="font-bold mt-2">Tappeti di gara FIRST LEGO League</div>
             <ul class="list-disc ml-6 mt-1">
                 {#each fllMats as mat}
