@@ -1,0 +1,55 @@
+{
+    "compilerOptions": {
+        "paths": {
+            "$stores": ["./src/stores"],
+            "$stores/*": ["./src/stores/*"],
+            "$components": ["./src/components"],
+            "$components/*": ["./src/components/*"],
+            "$pages": ["./src/pages"],
+            "$pages/*": ["./src/pages/*"],
+            "$routes": ["./src/routes"],
+            "$routes/*": ["./src/routes/*"],
+            "$lib": ["./src/lib"],
+            "$lib/*": ["./src/lib/*"],
+            "*": ["./src/@types/*"]
+        },
+        "rootDirs": [".", "./types"],
+        "verbatimModuleSyntax": true,
+        "isolatedModules": true,
+        "lib": ["esnext", "DOM", "DOM.Iterable"],
+        "moduleResolution": "bundler",
+        "module": "esnext",
+        "noEmit": true,
+        "target": "esnext",
+        "allowJs": true,
+        "checkJs": true,
+        "esModuleInterop": true,
+        "forceConsistentCasingInFileNames": true,
+        "resolveJsonModule": true,
+        "skipLibCheck": true,
+        "sourceMap": true,
+        "strict": true
+    },
+    "include": [
+        "ambient.d.ts",
+        "non-ambient.d.ts",
+        "./types/**/$types.d.ts",
+        "./vite.config.js",
+        "./vite.config.ts",
+        "./src/**/*.js",
+        "./src/**/*.ts",
+        "./src/**/*.svelte",
+        "./tests/**/*.js",
+        "./tests/**/*.ts",
+        "./tests/**/*.svelte"
+    ],
+    "exclude": [
+        "./node_modules/**",
+        "./src/service-worker.js",
+        "./src/service-worker/**/*.js",
+        "./src/service-worker.ts",
+        "./src/service-worker/**/*.ts",
+        "./src/service-worker.d.ts",
+        "./src/service-worker/**/*.d.ts"
+    ]
+}

@@ -1,0 +1,21 @@
+# Simulatore SPIKE in italiano
+
+Versione italiana del [lego-spike-simulator](https://github.com/alexandrehardy/lego-spike-simulator)
+di Alexandre Hardy. Software libero, licenza GNU GPL v2 (vedi `COPYING.md`). Non è un prodotto LEGO.
+
+Modifiche rispetto all'originale (dicembre 2026):
+
+- testi dei blocchi e dei menu a tendina in italiano, con i nomi dell'App SPIKE 3 dove noti (`src/lib/blockly/blocks.ts`);
+- tavolozze, finestre, suggerimenti e messaggi dell'interfaccia in italiano (`src/components/`, `src/lib/blockly/`);
+- messaggi propri di Blockly in italiano (`blockly/msg/it`).
+
+I nomi interni dei blocchi (opcode) non sono cambiati: i file `.llsp3` restano compatibili.
+
+Per ricostruire: `npm ci` e poi `npx vite build`; il risultato è nella cartella `dist`.
+
+Altre modifiche:
+
+- la velocità di movimento predefinita è 50 % come sull'hub vero (nell'originale era 0: senza il blocco «imposta velocità di movimento» il robot restava fermo) (`src/lib/spike/vm.ts`);
+- riquadro «Modelli pronti» nella schermata iniziale, con i file della cartella `modelli/`.
+
+Cartella `modelli/`: `Robot_Base_motrice_3.mpd` e `Scena_WRO_InHouse_Livello1.spk` sono i file di esempio dell'autore originale; i tre tappeti di allenamento (2360 × 1140 mm) e il programma di prova sono stati creati per questa versione.
