@@ -27,6 +27,9 @@
     } from '$lib/spike/vm';
     import { genId } from '$lib/blockly/genid';
     import { copyScene, sceneStore } from '$lib/spike/scene';
+    import ReadyModels from '$components/ReadyModels.svelte';
+    import { createEventDispatcher } from 'svelte';
+    const dispatchEvent = createEventDispatcher();
     import HubWidget from '$components/HubWidget.svelte';
     import RobotPreview from '$components/RobotPreview.svelte';
     import ScenePreview from '$components/ScenePreview.svelte';
@@ -395,17 +398,21 @@
     $: syncIdleScene(runSimulation, $sceneStore);
     $: showScene = runSimulation || (!!$sceneStore.map && !!compiledRobot);
 
-    const fllMats = [
-        { file: '2026-27_BIOGLOW', name: '2026-27 BIOGLOW' },
-        { file: '2025-26_UNEARTHED', name: '2025-26 UNEARTHED' },
-        { file: '2024-25_SUBMERGED', name: '2024-25 SUBMERGED' },
-        { file: '2023-24_MASTERPIECE', name: '2023-24 MASTERPIECE' },
-        { file: '2022-23_SUPERPOWERED', name: '2022-23 SUPERPOWERED' },
-        { file: '2021-22_CARGO_CONNECT', name: '2021-22 CARGO CONNECT' },
-        { file: '2020-21_REPLAY', name: '2020-21 REPLAY' },
-        { file: '2019-20_CITY_SHAPER', name: '2019-20 CITY SHAPER' },
-        { file: '2018-19_INTO_ORBIT', name: '2018-19 INTO ORBIT' }
-    ];
+    let readyModels: ReadyModels | undefined;
+    let showHelp = true;
+    try {
+        showHelp = localStorage.getItem('spike-it-aiuto') !== 'no';
+    } catch (e) {
+        showHelp = true;
+    }
+    function toggleHelp() {
+        showHelp = !showHelp;
+        try {
+            localStorage.setItem('spike-it-aiuto', showHelp ? 'si' : 'no');
+        } catch (e) {
+            // la preferenza non viene ricordata, niente di grave
+        }
+    }
 </script>
 
 <div class="flex flex-col h-full p-2 overflow-y-scroll relative">
@@ -420,76 +427,38 @@
         <input type="file" id="load_library" class="hidden" accept=".zip" on:change={loadLibrary} />
     {/key}
     {#if !compiledRobot && !runSimulation}
-        <div class="m-2 text-sm text-gray-600">
-            Versione italiana del LEGO Spike Simulator di Alexandre Hardy, software libero con
-            licenza GNU GPL v2 (<a
-                href="https://github.com/alexandrehardy/lego-spike-simulator"
-                target="_blank">codice sorgente originale</a
-            >). Non è un prodotto LEGO.
-        </div>
-        <div class="m-2 p-3 rounded-lg border border-gray-300 bg-gray-50">
-            <div class="font-bold">Modelli pronti</div>
-            <div class="text-sm">
-                Scarica i file, poi caricali: il robot con l'icona del robot, il tappeto con l'icona
-                della scena («Carica» → «Carica scena completa»), il programma dal pannello del codice.
+        <div class="start">
+            <h2>Simulatore SPIKE</h2>
+            <p class="lead">
+                Scrivi il programma con i blocchi, scegli un robot e un tappeto, poi premi <b>Avvia</b>.
+            </p>
+            <div class="hero">
+                <button class="quick" on:click={() => readyModels?.quickStart()}>Prova subito</button>
+                <span>Carica il robot «Base motrice 3» e il tappeto a quadretti.</span>
             </div>
-            <ul class="list-disc ml-6 mt-1">
-                <li><a class="underline" href="modelli/Robot_Base_motrice_3.mpd" download>Robot: Base motrice 3</a> (ruote su C e D, sensore di colore su B)</li>
-                <li><a class="underline" href="modelli/Tappeto_griglia_10cm.spk" download>Tappeto: griglia da 10 cm</a></li>
-                <li><a class="underline" href="modelli/Tappeto_segui_linea.spk" download>Tappeto: segui la linea nera</a></li>
-                <li><a class="underline" href="modelli/Tappeto_colori_e_distanze.spk" download>Tappeto: colori e distanze</a></li>
-                <li><a class="underline" href="modelli/Scena_WRO_InHouse_Livello1.spk" download>Scena di gara WRO (esempio dell'autore)</a></li>
-                <li><a class="underline" href="modelli/Programma_di_prova.llsp3" download>Programma di prova</a> (motori C+D, avanti 2 rotazioni)</li>
-            </ul>
-            <div class="font-bold mt-2">Campo BIOGLOW 2026-27 con le missioni</div>
-            <ul class="list-disc ml-6 mt-1">
-                <li>
-                    <a class="underline" href="modelli/campo-bioglow/Campo_FLL_2026-27_BIOGLOW_con_missioni.spk" download
-                        >Tavolo, tappeto e modelli delle 15 missioni</a
-                    > (scena pesante; i modelli sono fermi, il robot non li urta)
-                </li>
-            </ul>
-            <div class="text-xs text-gray-600 mt-1">
-                Modelli e posizioni dal progetto <a class="underline" href="https://github.com/martijas/fll-sim" target="_blank">FLL Sim</a>
-                di martijas; pezzi dalla LDraw Parts Library (CC BY 4.0).
-                <a class="underline" href="modelli/campo-bioglow/CREDITI.txt" target="_blank">Crediti e limiti</a>
-            </div>
-            <div class="font-bold mt-2">Tappeti di gara FIRST LEGO League</div>
-            <ul class="list-disc ml-6 mt-1">
-                {#each fllMats as mat}
-                    <li><a class="underline" href="modelli/tappeti-fll/Tappeto_FLL_{mat.file}.spk" download>{mat.name}</a></li>
-                {/each}
-            </ul>
-            <div class="text-xs text-gray-600 mt-1">
-                Immagini dei tappeti © FIRST e Gruppo LEGO, per l'uso nelle attività FIRST LEGO League.
-                Solo l'immagine del tavolo: i modelli delle missioni non sono oggetti 3D.
-            </div>
-        </div>
-        <div class="m-2">
-            Per costruire il modello del robot usa LeoCAD (<a href="https://www.leocad.org/" target="_blank">https://www.leocad.org/</a
-            >) oppure BrickLink Studio (<a
-                href="https://www.bricklink.com/v3/studio/download.page"
-                target="_blank">https://www.bricklink.com/v3/studio/download.page</a
-            >). Poi carica il robot qui.
-        </div>
-        <div class="m-2">
-            <span
-                >Carica il robot cliccando
-                <img class="inline mx-2" alt="robot" width="32" height="32" src="icons/Robot.svg" />
-                l'icona del robot. Poi prepara o carica la scena in cui farlo muovere cliccando
-                <img class="inline mx-2" alt="scene" width="32" height="32" src="icons/Scene.svg" />
-                l'icona della scena.</span
-            >
-        </div>
-        <div class="m-2">
-            Per vedere il modello può servire la libreria dei pezzi LDraw, il file complete.zip (<a
-                href="https://library.ldraw.org/updates?latest"
-                target="_blank">https://library.ldraw.org/updates?latest</a
-            >). Se mancano dei pezzi, l'icona
-            <img class="inline mx-2" alt="scene" width="32" height="32" src="icons/Library.svg" /> della libreria saltella: cliccala per caricarli.
-        </div>
-        <div class="m-2">
-            Carica sempre il robot prima della libreria: dalla libreria vengono presi solo i pezzi che mancano.
+            <ReadyModels bind:this={readyModels} />
+            <details>
+                <summary>Usare un robot costruito da te</summary>
+                <p>
+                    Costruisci il modello con
+                    <a href="https://www.leocad.org/" target="_blank" rel="noopener">LeoCAD</a> oppure
+                    <a href="https://www.bricklink.com/v3/studio/download.page" target="_blank" rel="noopener">BrickLink Studio</a>,
+                    poi caricalo con il pulsante <b>Robot</b> (file .ldr, .mpd o .io). Con <b>Porte</b> e
+                    <b>Ruote</b> dici al simulatore a quali porte sono collegati motori, sensori e ruote.
+                </p>
+                <p>
+                    Se mancano dei pezzi, il pulsante <b>Pezzi</b> si mette in evidenza: cliccalo e carica
+                    la libreria LDraw, il file complete.zip che trovi su
+                    <a href="https://library.ldraw.org/updates?latest" target="_blank" rel="noopener">library.ldraw.org</a>.
+                    Carica sempre prima il robot e poi la libreria.
+                </p>
+            </details>
+            <p class="about">
+                Versione italiana del LEGO Spike Simulator di Alexandre Hardy, software libero con licenza
+                GNU GPL v2 (<a href="https://github.com/alexandrehardy/lego-spike-simulator" target="_blank" rel="noopener">sorgente originale</a>,
+                <a href="https://github.com/AntScaramuzzino/simulatore-spike-it" target="_blank" rel="noopener">sorgente di questa versione</a>).
+                Non è un prodotto LEGO.
+            </p>
         </div>
     {/if}
 
@@ -568,23 +537,46 @@
                         enabled={!connectorOpen && !sceneOpen && !wheelsOpen}
                         on:robotdrop={robotDropped}
                     />
-                    <div class="absolute left-2 bottom-2 flex flex-row flex-wrap gap-1 items-center">
-                        <button class="view-button" title="Gira il robot di 15° a sinistra" on:click={() => rotateRobot(15)}>⟲ 15°</button>
-                        <button class="view-button" title="Gira il robot di 1° a sinistra" on:click={() => rotateRobot(1)}>⟲ 1°</button>
-                        <button class="view-button" title="Gira il robot di 1° a destra" on:click={() => rotateRobot(-1)}>⟳ 1°</button>
-                        <button class="view-button" title="Gira il robot di 15° a destra" on:click={() => rotateRobot(-15)}>⟳ 15°</button>
+                    <div class="absolute left-2 bottom-2 flex flex-row flex-wrap gap-2 items-center">
+                        <div class="group" role="group" aria-label="Gira il robot">
+                            <button class="view-button" title="Gira il robot di 15° a sinistra" aria-label="Gira il robot di 15 gradi a sinistra" on:click={() => rotateRobot(15)}>
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v5h5" /></svg>
+                                15°
+                            </button>
+                            <button class="view-button" title="Gira il robot di 1° a sinistra" aria-label="Gira il robot di 1 grado a sinistra" on:click={() => rotateRobot(1)}>
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v5h5" /></svg>
+                                1°
+                            </button>
+                            <button class="view-button" title="Gira il robot di 1° a destra" aria-label="Gira il robot di 1 grado a destra" on:click={() => rotateRobot(-1)}>
+                                1°
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7" /><path d="M21 4v5h-5" /></svg>
+                            </button>
+                            <button class="view-button" title="Gira il robot di 15° a destra" aria-label="Gira il robot di 15 gradi a destra" on:click={() => rotateRobot(-15)}>
+                                15°
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7" /><path d="M21 4v5h-5" /></svg>
+                            </button>
+                        </div>
                         {#if runSimulation}
                             <button class="view-button" title="Riporta il robot alla posizione di partenza" on:click={robotToStart}>Robot alla partenza</button>
                         {/if}
                         <button class="view-button" title="Torna alla vista iniziale" on:click={() => scenePreview?.resetView()}>Vista iniziale</button>
+                        <button class="view-button" aria-expanded={showHelp} on:click={toggleHelp}>{showHelp ? 'Nascondi aiuto' : 'Aiuto'}</button>
                     </div>
-                    <div class="absolute left-2 top-1 text-xs text-gray-300 pointer-events-none">
-                        Trascina il robot per spostarlo{runSimulation ? '' : ' (posizione di partenza)'} ·
-                        trascina lo sfondo per girare la vista<br />
-                        rotellina: zoom · tasto destro o Maiusc + trascina: sposta la vista · doppio clic: vista iniziale
-                    </div>
+                    {#if showHelp}
+                        <div class="help-box">
+                            <b>Robot</b>: trascinalo per spostarlo{runSimulation ? '' : ' (diventa la posizione di partenza)'}.<br />
+                            <b>Vista</b>: trascina lo sfondo per girarla, rotellina per lo zoom, tasto destro o
+                            Maiusc + trascina per spostarla, doppio clic per tornare all'inizio.
+                        </div>
+                    {/if}
                 {:else}
                     <div class="flex flex-col w-full h-full">
+                        {#if compiledRobot && !$sceneStore.map}
+                            <div class="next-step" role="status">
+                                <span>Robot caricato. Ora scegli un tappeto.</span>
+                                <button class="quick small" on:click={() => dispatchEvent('openmodels')}>Scegli il tappeto</button>
+                            </div>
+                        {/if}
                         {#if compiledRobot}
                             <div class="absolute right-0 top-0 text-white px-2 mx-2 my-1">
                                 {Math.ceil(compiledRobot.bbox.max.x - compiledRobot.bbox.min.x)}mm x
@@ -607,16 +599,134 @@
 </div>
 
 <style>
-    .view-button {
-        background: rgba(255, 255, 255, 0.92);
-        color: #111827;
-        border: 1px solid #9ca3af;
-        border-radius: 6px;
-        padding: 2px 8px;
+    .start {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 8px 12px 32px;
+        color: #0f172a;
+    }
+    .start h2 {
+        font-size: 24px;
+        font-weight: 700;
+        margin: 4px 0 2px;
+    }
+    .lead {
+        font-size: 16px;
+        line-height: 1.5;
+        color: #334155;
+        margin: 0 0 12px;
+    }
+    .hero {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px;
+        padding: 12px;
+        border-radius: 12px;
+        background: #f0fdf4;
+        border: 1px solid #86efac;
+        margin-bottom: 12px;
+        font-size: 15px;
+        color: #14532d;
+    }
+    .quick {
+        min-height: 48px;
+        padding: 0 22px;
+        border-radius: 12px;
+        border: 1px solid #166534;
+        background: #15803d;
+        color: #ffffff;
+        font-size: 17px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: background-color 150ms ease-out;
+    }
+    .quick:hover {
+        background: #166534;
+    }
+    .quick.small {
+        min-height: 40px;
+        font-size: 15px;
+        padding: 0 14px;
+    }
+    .start details {
+        margin-top: 16px;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 8px 12px;
+        font-size: 15px;
+        line-height: 1.5;
+    }
+    .start summary {
+        cursor: pointer;
+        font-weight: 600;
+        min-height: 32px;
+    }
+    .start details p {
+        margin: 8px 0 0;
+        color: #334155;
+    }
+    .start a {
+        color: #1d4ed8;
+        text-decoration: underline;
+    }
+    .about {
+        margin-top: 16px;
+        font-size: 12px;
+        color: #475569;
+    }
+    .next-step {
+        position: absolute;
+        left: 50%;
+        bottom: 16px;
+        transform: translateX(-50%);
+        z-index: 5;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 8px 8px 8px 16px;
+        border-radius: 14px;
+        background: #ffffff;
+        border: 1px solid #86efac;
+        box-shadow: 0 4px 16px rgba(15, 23, 42, 0.25);
+        font-size: 15px;
+        font-weight: 600;
+        color: #14532d;
+        white-space: nowrap;
+    }
+    .group {
+        display: inline-flex;
+        gap: 2px;
+    }
+    .help-box {
+        position: absolute;
+        left: 8px;
+        top: 8px;
+        max-width: 420px;
+        padding: 8px 12px;
+        border-radius: 10px;
+        background: rgba(15, 23, 42, 0.82);
+        color: #f8fafc;
         font-size: 13px;
-        line-height: 20px;
+        line-height: 1.5;
+        pointer-events: none;
+    }
+    .view-button {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        min-height: 40px;
+        background: rgba(255, 255, 255, 0.95);
+        color: #0f172a;
+        border: 1px solid #94a3b8;
+        border-radius: 8px;
+        padding: 0 10px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 150ms ease-out;
     }
     .view-button:hover {
-        background: #ffffff;
+        background: #e2e8f0;
     }
 </style>

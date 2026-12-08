@@ -9,3 +9,42 @@
 svg[display='none'] {
     display: none;
 }
+
+/* Pulsanti della barra: icona con la scritta sotto */
+.tool {
+    flex-direction: column !important;
+    min-width: 56px;
+    cursor: pointer;
+}
+.tool::after {
+    content: attr(data-label);
+    display: block;
+    margin-top: 2px;
+    font-size: 11px;
+    line-height: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.tool.run {
+    min-width: 72px;
+}
+.tool.run img {
+    filter: invert(1);
+}
+/* Fuoco da tastiera sempre visibile */
+button:focus-visible,
+a:focus-visible,
+select:focus-visible,
+summary:focus-visible,
+[role='button']:focus-visible {
+    outline: 3px solid #2563eb;
+    outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation: none !important;
+        transition: none !important;
+    }
+}

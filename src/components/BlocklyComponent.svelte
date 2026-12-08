@@ -48,7 +48,7 @@
     let variableCreateCallback: variableFlyout.VariableCreateCallback | undefined = undefined;
     let procedureDialogOpen = false;
     let procedureCreateCallback: procedureFlyout.ProcedureCreateCallback | undefined = undefined;
-    let simulatorOpen = false;
+    let simulatorOpen = true;
     let blocklyOpen = true;
     let split = 2;
     let observer = new ResizeObserver(onBlocklyResize);
@@ -400,24 +400,24 @@
     <!-- flex-col-reverse so that the buttons are higher in z order -->
     <div class="relative {blocklyOpen ? 'flex-1' : 'w-0'} h-full flex flex-col overflow-hidden">
         <div
-            class="flex flex-row bg-gray-100 gap-2 p-2 items-center border-r border-r-gray-300 z-10"
+            class="flex flex-row flex-wrap bg-gray-100 gap-2 p-2 items-center border-r border-r-gray-300 z-10"
         >
             <div class="w-8 h-8 flex flex-col justify-center items-center">
                 <img alt="codice" width="32" height="32" src="icons/BlocklyIcon.svg" />
             </div>
-            <Button color="light" class="!p-2" on:click={askForFile}>
+            <Button color="light" class="!p-2 tool" data-label="Apri" aria-label="Apri un programma" on:click={askForFile}>
                 <div class="w-8 h-8 flex flex-col justify-center items-center">
                     <img alt="apri" width="32" height="32" src="icons/FolderMedium.svg" />
                 </div>
             </Button>
             <Tooltip>Apri un programma SPIKE (.llsp3)</Tooltip>
-            <Button color="light" class="!p-2" on:click={askForMerge}>
+            <Button color="light" class="!p-2 tool" data-label="Unisci" aria-label="Unisci un programma" on:click={askForMerge}>
                 <div class="w-8 h-8 flex flex-col justify-center items-center">
                     <img alt="unisci" width="32" height="32" src="icons/FolderMerge.svg" />
                 </div>
             </Button>
             <Tooltip>Unisci un altro programma SPIKE a questo</Tooltip>
-            <Button color="light" class="!p-2" on:click={saveState}>
+            <Button color="light" class="!p-2 tool" data-label="Salva" aria-label="Salva il programma" on:click={saveState}>
                 <div class="w-8 h-8 flex flex-col justify-center items-center">
                     <img alt="salva" width="32" height="32" src="icons/SaveMedium.svg" />
                 </div>
@@ -427,7 +427,7 @@
                 Chiudi la stampa
             </Button>
             {#if !simulatorOpen}
-                <Button color="light" class="!p-2" on:click={togglePrintDialog}>
+                <Button color="light" class="!p-2 tool" data-label="Stampa" aria-label="Stampa il codice" on:click={togglePrintDialog}>
                     <div class="w-8 h-8 flex flex-col justify-center items-center">
                         <img alt="stampa" width="32" height="32" src="icons/Print.svg" />
                     </div>
@@ -435,14 +435,14 @@
                 <Tooltip>Stampa il codice</Tooltip>
             {/if}
             {#if simulatorOpen}
-                <Button color="light" class="!p-2" on:click={toggleSize}>
+                <Button color="light" class="!p-2 tool" data-label="Larghezza" aria-label="Cambia la larghezza del pannello" on:click={toggleSize}>
                     <div class="w-8 h-8 flex flex-row justify-center items-center text-base">
                         1:{split == 1 ? 2 : 1}
                     </div>
                 </Button>
                 <Tooltip>Regola la larghezza del pannello del codice</Tooltip>
             {/if}
-            <Button color="light" class="!p-2" on:click={toggleRobot}>
+            <Button color="light" class="!p-2 tool" data-label="Simulatore" aria-label="Apri o chiudi il simulatore" on:click={toggleRobot}>
                 <div class="w-8 h-8 flex flex-col justify-center items-center">
                     <img alt="simulatore" width="32" height="32" src="icons/Brick.svg" />
                 </div>

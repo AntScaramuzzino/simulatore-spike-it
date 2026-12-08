@@ -270,7 +270,7 @@
         let topBarrierHit = false;
         gl.resizeToFit();
         gl.setModelIdentity();
-        gl.clearColour(0.0, 0.0, 0.0);
+        gl.clearColour(0.07, 0.09, 0.15);
         gl.clear();
         if (robotFocus) {
             gl.translate(0, 0, -3 * zoom);
@@ -392,7 +392,7 @@
             const w = mapTexture.width / 2;
             const h = mapTexture.height / 2;
             if (dimMap) {
-                gl.setBrightness(0.5);
+                gl.setBrightness(0.9);
             } else {
                 if (select === '#map' || select === '#all') {
                     gl.setBrightness(1.0);

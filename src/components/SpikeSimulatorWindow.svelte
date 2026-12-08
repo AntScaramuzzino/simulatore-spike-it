@@ -1,7 +1,8 @@
 <script lang="ts">
     import * as Blockly from 'blockly/core';
     import { CogOutline } from 'flowbite-svelte-icons';
-    import { Button, CloseButton, Tooltip } from 'flowbite-svelte';
+    import { Button, CloseButton, Modal, Tooltip } from 'flowbite-svelte';
+    import ReadyModels from '$components/ReadyModels.svelte';
     import MenuDropdown from '$components/MenuDropdown.svelte';
     import { type MenuAction } from '$components/Menu.svelte';
     import HubIcon from '$components/HubIcon.svelte';
@@ -31,6 +32,7 @@
     let saveOpen = false;
     let sceneOpen = false;
     let settingsOpen = false;
+    let modelsOpen = false;
     let robotButtonColour: 'light' | 'red' | 'green' = 'light';
     let libraryClass = '!p-2';
     let runSimulation = false;
@@ -202,6 +204,9 @@
 <SaveSimulation bind:modalOpen={saveOpen} bind:hub />
 <LoadScene bind:modalOpen={sceneOpen} />
 <SimulatorSettings bind:modalOpen={settingsOpen} />
+<Modal title="Modelli pronti" bind:open={modelsOpen} size="md" outsideclose>
+    <ReadyModels on:loaded={(e) => { if (e.detail.target != 'load_robot') modelsOpen = false; }} />
+</Modal>
 {#if modalOpen}
     <div class="{split == 1 ? 'flex-1' : 'flex-[2]'} h-full overflow-hidden">
         <div class="relative flex-1 h-full flex flex-col overflow-hidden">
@@ -211,37 +216,43 @@
                 <div class="w-8 h-8 flex flex-col justify-center items-center">
                     <img alt="code" width="32" height="32" src="icons/Brick.svg" />
                 </div>
-                <Button color={robotButtonColour} class="!p-2" on:click={askForRobot}>
+                <Button color="light" class="!p-2 tool" data-label="Modelli" aria-label="Modelli pronti: robot, tappeti e programmi" on:click={() => (modelsOpen = true)}>
+                    <div class="w-8 h-8 flex flex-col justify-center items-center">
+                        <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></svg>
+                    </div>
+                </Button>
+                <Tooltip>Modelli pronti: robot, tappeti di allenamento e di gara, programma di prova</Tooltip>
+                <Button color={robotButtonColour} class="!p-2 tool" data-label="Robot" aria-label="Carica il robot" on:click={askForRobot}>
                     <div class="w-8 h-8 flex flex-col justify-center items-center">
                         <img alt="robot" width="32" height="32" src="icons/Robot.svg" />
                     </div>
                 </Button>
                 <Tooltip>Carica il modello del robot da usare nel simulatore (.ldr, .mpd, .io)</Tooltip>
-                <Button color="light" class="!p-2" on:click={connectPorts}>
+                <Button color="light" class="!p-2 tool" data-label="Porte" aria-label="Collega le porte" on:click={connectPorts}>
                     <div class="w-8 h-8 flex flex-col justify-center items-center">
                         <HubIcon />
                     </div>
                 </Button>
                 <Tooltip>Collega le porte dell'hub SPIKE del robot</Tooltip>
-                <Button color="light" class="!p-2" on:click={connectWheels}>
+                <Button color="light" class="!p-2 tool" data-label="Ruote" aria-label="Collega le ruote" on:click={connectWheels}>
                     <div class="w-8 h-8 flex flex-col justify-center items-center">
                         <img alt="scene" width="32" height="32" src="icons/wheel.svg" />
                     </div>
                 </Button>
                 <Tooltip>Collega le ruote ai motori del robot</Tooltip>
-                <Button color="light" class="!p-2" on:click={loadScene}>
+                <Button color="light" class="!p-2 tool" data-label="Scena" aria-label="Prepara la scena" on:click={loadScene}>
                     <div class="w-8 h-8 flex flex-col justify-center items-center">
                         <img alt="scene" width="32" height="32" src="icons/Scene.svg" />
                     </div>
                 </Button>
                 <Tooltip>Prepara o carica una scena con un tappeto FLL o WRO</Tooltip>
-                <Button color="light" class={libraryClass} on:click={askForLibrary}>
+                <Button color="light" class="{libraryClass} tool" data-label="Pezzi" aria-label="Carica la libreria dei pezzi" on:click={askForLibrary}>
                     <div class="w-8 h-8 flex flex-col justify-center items-center">
                         <img alt="scene" width="32" height="32" src="icons/Library.svg" />
                     </div>
                 </Button>
                 <Tooltip>Carica i pezzi mancanti dalla libreria LDraw (complete.zip)</Tooltip>
-                <Button color="light" class="!p-2" on:click={saveRobotOrScene}>
+                <Button color="light" class="!p-2 tool" data-label="Salva" aria-label="Salva robot o scena" on:click={saveRobotOrScene}>
                     <div class="w-8 h-8 flex flex-col justify-center items-center">
                         <img alt="save" width="32" height="32" src="icons/SaveMedium.svg" />
                     </div>
@@ -249,11 +260,11 @@
                 <Tooltip
                     >Salva il robot con porte e ruote, oppure la scena (senza il robot)</Tooltip
                 >
-                <Button color="light" class="!p-2" on:click={openSettings}>
+                <Button color="light" class="!p-2 tool" data-label="Velocità" aria-label="Impostazioni di velocità" on:click={openSettings}>
                     <CogOutline class="w-8 h-8" />
                 </Button>
                 <Tooltip>Regola la velocità del simulatore</Tooltip>
-                <Button id="camera_config_button" color="light" class="!p-2">
+                <Button id="camera_config_button" color="light" class="!p-2 tool" data-label="Vista" aria-label="Scegli la vista">
                     <div class="w-8 h-8 flex flex-col justify-center items-center">
                         <img alt="eye" width="32" height="32" src="icons/Eye.svg" />
                     </div>
@@ -266,7 +277,7 @@
                 />
                 <Tooltip triggeredBy="#camera_config_button">Scegli la vista del simulatore</Tooltip>
                 {#if runSimulation}
-                    <Button color="light" class="!p-2" on:click={stopRobot}>
+                    <Button color="red" class="!p-2 tool run" data-label="Ferma" aria-label="Ferma la simulazione" on:click={stopRobot}>
                         <div class="w-8 h-8 flex flex-col justify-center items-center">
                             <img
                                 alt="stop"
@@ -278,7 +289,7 @@
                     </Button>
                     <Tooltip>Ferma la simulazione</Tooltip>
                 {:else}
-                    <Button color="light" class="!p-2" on:click={startRobot}>
+                    <Button color="green" class="!p-2 tool run" data-label="Avvia" aria-label="Avvia la simulazione" on:click={startRobot}>
                         <div class="w-8 h-8 flex flex-col justify-center items-center">
                             <img
                                 alt="play"
@@ -291,7 +302,7 @@
                     <Tooltip>Avvia la simulazione: esegue il codice del pannello a blocchi</Tooltip>
                 {/if}
                 {#if !blocklyOpen}
-                    <Button color="light" class="!p-2" on:click={openBlockly}>
+                    <Button color="light" class="!p-2 tool" data-label="Codice" aria-label="Apri il pannello del codice" on:click={openBlockly}>
                         <div class="w-8 h-8 flex flex-col justify-center items-center">
                             <img alt="blockly" width="32" height="32" src="icons/BlocklyIcon.svg" />
                         </div>
@@ -316,6 +327,7 @@
                         {camera}
                         {tilt}
                         {robotFocus}
+                        on:openmodels={() => (modelsOpen = true)}
                     />
                 </div>
             {/key}
