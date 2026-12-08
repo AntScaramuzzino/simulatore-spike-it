@@ -21,3 +21,9 @@ Altre modifiche:
 Cartella `modelli/`: `Robot_Base_motrice_3.mpd` e `Scena_WRO_InHouse_Livello1.spk` sono i file di esempio dell'autore originale; i tre tappeti di allenamento (2360 × 1140 mm) e il programma di prova sono stati creati per questa versione.
 
 Cartella `modelli/tappeti-fll/`: tappeti di gara FLL Challenge dal 2018-19 al 2026-27. Le immagini sono di FIRST e del Gruppo LEGO e **non** sono coperte dalla GPL: vedi `AVVISO.txt` nella cartella.
+
+Vista libera e robot spostabile (`src/components/ScenePreview.svelte`, `SpikeSimulator.svelte`):
+
+- la scena si vede anche prima di avviare il programma, quando sono caricati robot e tappeto;
+- trascinando lo sfondo si gira la vista, la rotellina fa lo zoom, tasto destro o Maiusc + trascina sposta la vista, doppio clic la riporta all'inizio;
+- trascinando il robot lo si sposta: da fermi cambia la posizione di partenza, durante l'esecuzione sposta il robot in corsa; i pulsanti in basso lo girano di 1° o 15°.

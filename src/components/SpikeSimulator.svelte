@@ -65,6 +65,69 @@
     let lastFrame: number = 0;
     let scene = copyScene($sceneStore);
     let id = genId();
+    let scenePreview: ScenePreview | undefined;
+
+    // Copia la scena salvata tenendo i modelli già preparati per il disegno
+    function refreshScene(store: typeof $sceneStore) {
+        const old = scene;
+        const fresh = copyScene(store);
+        if (old && old.robot.compiled && !fresh.robot.compiled && old.robot.bricks === fresh.robot.bricks) {
+            fresh.robot.compiled = old.robot.compiled;
+        }
+        for (let i = 0; i < fresh.objects.length; i++) {
+            const before = old?.objects[i];
+            if (before && before.compiled && !fresh.objects[i].compiled && before.bricks === fresh.objects[i].bricks) {
+                fresh.objects[i].compiled = before.compiled;
+            }
+        }
+        scene = fresh;
+    }
+
+    function syncIdleScene(running: boolean, store: typeof $sceneStore) {
+        if (!running) {
+            refreshScene(store);
+        }
+    }
+
+    function normaliseAngle(angle: number) {
+        return ((angle % 360.0) + 360.0) % 360.0;
+    }
+
+    // Il robot è stato lasciato in un punto nuovo: da fermi diventa la posizione di partenza
+    function robotDropped(event: CustomEvent<{ x: number; z: number; rotation: number }>) {
+        if (runSimulation) {
+            return;
+        }
+        const detail = event.detail;
+        sceneStore.update((old) => ({
+            ...old,
+            robot: {
+                ...old.robot,
+                position: { x: detail.x, y: old.robot.position ? old.robot.position.y : 0.0, z: detail.z },
+                rotation: normaliseAngle(detail.rotation)
+            }
+        }));
+    }
+
+    function rotateRobot(degrees: number) {
+        if (runSimulation) {
+            scene.robot.rotation = normaliseAngle((scene.robot.rotation ?? 0.0) + degrees);
+        } else {
+            sceneStore.update((old) => ({
+                ...old,
+                robot: { ...old.robot, rotation: normaliseAngle((old.robot.rotation ?? 0.0) + degrees) }
+            }));
+        }
+    }
+
+    function robotToStart() {
+        const start = $sceneStore.robot;
+        if (start.position && scene.robot.position) {
+            scene.robot.position.x = start.position.x;
+            scene.robot.position.z = start.position.z;
+        }
+        scene.robot.rotation = start.rotation ?? 0.0;
+    }
 
     const partNames: Record<string, string> = {
         '54696': 'motor',
@@ -290,7 +353,7 @@
                 }
             }
             hub = hub;
-            scene = copyScene($sceneStore);
+            refreshScene($sceneStore);
             vm = new VM(id, hub, globals, $codeStore.events, $codeStore.procedures, workspace);
             vm.start();
             lastFrame = 0;
@@ -329,6 +392,8 @@
     }
 
     $: startOrPauseSimulation(runSimulation);
+    $: syncIdleScene(runSimulation, $sceneStore);
+    $: showScene = runSimulation || (!!$sceneStore.map && !!compiledRobot);
 
     const fllMats = [
         { file: '2026-27_BIOGLOW', name: '2026-27 BIOGLOW' },
@@ -473,21 +538,38 @@
                     {/each}
                 {/if}
             </div>
-            <div class="overflow-hidden w-full h-full">
-                {#if runSimulation}
+            <div class="overflow-hidden w-full h-full relative">
+                {#if showScene}
                     <ScenePreview
+                        bind:this={scenePreview}
                         id="scene_preview"
                         {scene}
                         class="h-full w-full"
-                        map={$sceneStore.map}
                         rotate={false}
                         {camera}
                         {robotFocus}
                         {tilt}
                         select="#all"
                         dimMap={true}
-                        {hub}
+                        interactive={true}
+                        enabled={!connectorOpen && !sceneOpen && !wheelsOpen}
+                        on:robotdrop={robotDropped}
                     />
+                    <div class="absolute left-2 bottom-2 flex flex-row flex-wrap gap-1 items-center">
+                        <button class="view-button" title="Gira il robot di 15° a sinistra" on:click={() => rotateRobot(15)}>⟲ 15°</button>
+                        <button class="view-button" title="Gira il robot di 1° a sinistra" on:click={() => rotateRobot(1)}>⟲ 1°</button>
+                        <button class="view-button" title="Gira il robot di 1° a destra" on:click={() => rotateRobot(-1)}>⟳ 1°</button>
+                        <button class="view-button" title="Gira il robot di 15° a destra" on:click={() => rotateRobot(-15)}>⟳ 15°</button>
+                        {#if runSimulation}
+                            <button class="view-button" title="Riporta il robot alla posizione di partenza" on:click={robotToStart}>Robot alla partenza</button>
+                        {/if}
+                        <button class="view-button" title="Torna alla vista iniziale" on:click={() => scenePreview?.resetView()}>Vista iniziale</button>
+                    </div>
+                    <div class="absolute left-2 top-1 text-xs text-gray-300 pointer-events-none">
+                        Trascina il robot per spostarlo{runSimulation ? '' : ' (posizione di partenza)'} ·
+                        trascina lo sfondo per girare la vista<br />
+                        rotellina: zoom · tasto destro o Maiusc + trascina: sposta la vista · doppio clic: vista iniziale
+                    </div>
                 {:else}
                     <div class="flex flex-col w-full h-full">
                         {#if compiledRobot}
@@ -510,3 +592,18 @@
         </div>
     </div>
 </div>
+
+<style>
+    .view-button {
+        background: rgba(255, 255, 255, 0.92);
+        color: #111827;
+        border: 1px solid #9ca3af;
+        border-radius: 6px;
+        padding: 2px 8px;
+        font-size: 13px;
+        line-height: 20px;
+    }
+    .view-button:hover {
+        background: #ffffff;
+    }
+</style>

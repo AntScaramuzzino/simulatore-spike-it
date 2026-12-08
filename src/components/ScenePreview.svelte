@@ -1,6 +1,6 @@
 <script lang="ts">
     import { boundaryStore } from '$lib/spike/scene';
-    import { onDestroy, onMount } from 'svelte';
+    import { createEventDispatcher, onDestroy, onMount } from 'svelte';
     import { WebGL, type MapTexture } from '$lib/ldraw/gl';
     import { brickColour, type Quad } from '$lib/ldraw/components';
     import { type SceneStore, type SceneObject } from '$lib/spike/scene';
@@ -16,6 +16,215 @@
     export let rotate = false;
     export let unresolved: string[] = [];
     export let dimMap = false;
+    // Vista libera e spostamento del robot con mouse o dita
+    export let interactive = false;
+
+    const dispatch = createEventDispatcher();
+    let zoom = 1.0;
+    let yawOffset = 0.0;
+    let pitchOffset = 0.0;
+    let panX = 0.0;
+    let panZ = 0.0;
+    let basePitch = 0.0;
+    let viewMatrix: m4.Matrix4 | null = null;
+    let lastMap: Blob | undefined = undefined;
+    let canvasElement: HTMLCanvasElement | null = null;
+    type DragMode = 'none' | 'orbit' | 'pan' | 'robot' | 'pinch';
+    let dragMode: DragMode = 'none';
+    let lastX = 0;
+    let lastY = 0;
+    let grabOffset = { x: 0, z: 0 };
+    let panAnchor: { x: number; z: number } | null = null;
+    let pinchDistance = 0;
+    const pointers = new Map<number, { x: number; y: number }>();
+
+    export function resetView() {
+        zoom = 1.0;
+        yawOffset = 0.0;
+        pitchOffset = 0.0;
+        panX = 0.0;
+        panZ = 0.0;
+    }
+
+    function presetChanged(..._args: unknown[]) {
+        yawOffset = 0.0;
+        pitchOffset = 0.0;
+        panX = 0.0;
+        panZ = 0.0;
+    }
+
+    function groundPoint(clientX: number, clientY: number): { x: number; z: number } | null {
+        if (!gl || !viewMatrix || !canvasElement) {
+            return null;
+        }
+        const rect = canvasElement.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) {
+            return null;
+        }
+        const nx = ((clientX - rect.left) / rect.width) * 2.0 - 1.0;
+        const ny = 1.0 - ((clientY - rect.top) / rect.height) * 2.0;
+        const inverse = m4.inverse(m4.multiply(gl.projectionMatrix, viewMatrix));
+        const near = m4.transformVector(inverse, [nx, ny, -1.0, 1.0]);
+        const far = m4.transformVector(inverse, [nx, ny, 1.0, 1.0]);
+        if (Math.abs(near[3]) < 1e-9 || Math.abs(far[3]) < 1e-9) {
+            return null;
+        }
+        const a = [near[0] / near[3], near[1] / near[3], near[2] / near[3]];
+        const b = [far[0] / far[3], far[1] / far[3], far[2] / far[3]];
+        const dy = a[1] - b[1];
+        if (Math.abs(dy) < 1e-9) {
+            return null;
+        }
+        const t = a[1] / dy;
+        if (!isFinite(t) || t < 0.0 || t > 1.0) {
+            return null;
+        }
+        return { x: a[0] + (b[0] - a[0]) * t, z: a[2] + (b[2] - a[2]) * t };
+    }
+
+    function robotRadius(): number {
+        const compiled = scene.robot?.compiled;
+        if (!compiled) {
+            return 150.0;
+        }
+        const dx = compiled.bbox.max.x - compiled.bbox.min.x;
+        const dz = compiled.bbox.max.z - compiled.bbox.min.z;
+        return Math.max(80.0, 0.6 * Math.sqrt(dx * dx + dz * dz));
+    }
+
+    function notifyRobot(final: boolean) {
+        const robot = scene.robot;
+        if (!robot || !robot.position) {
+            return;
+        }
+        dispatch(final ? 'robotdrop' : 'robotmove', {
+            x: robot.position.x,
+            z: robot.position.z,
+            rotation: robot.rotation ?? 0.0
+        });
+    }
+
+    function pointerDown(event: PointerEvent) {
+        if (!interactive || !canvasElement) {
+            return;
+        }
+        canvasElement.setPointerCapture(event.pointerId);
+        pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+        lastX = event.clientX;
+        lastY = event.clientY;
+        if (pointers.size == 2) {
+            if (dragMode == 'robot') {
+                notifyRobot(true);
+            }
+            const p = Array.from(pointers.values());
+            pinchDistance = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
+            dragMode = 'pinch';
+            return;
+        }
+        const ground = groundPoint(event.clientX, event.clientY);
+        const robot = scene.robot;
+        if (event.button == 0 && !event.shiftKey && ground && robot && robot.position) {
+            const dx = ground.x - robot.position.x;
+            const dz = ground.z - robot.position.z;
+            if (Math.sqrt(dx * dx + dz * dz) <= robotRadius()) {
+                dragMode = 'robot';
+                grabOffset = { x: -dx, z: -dz };
+                return;
+            }
+        }
+        if (event.button == 2 || event.button == 1 || event.shiftKey) {
+            dragMode = 'pan';
+            panAnchor = ground;
+        } else {
+            dragMode = 'orbit';
+        }
+    }
+
+    function pointerMove(event: PointerEvent) {
+        if (!interactive || dragMode == 'none' || !pointers.has(event.pointerId)) {
+            return;
+        }
+        pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+        if (dragMode == 'pinch') {
+            if (pointers.size >= 2) {
+                const p = Array.from(pointers.values());
+                const d = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
+                if (pinchDistance > 0 && d > 0) {
+                    zoom = Math.min(6.0, Math.max(0.05, (zoom * pinchDistance) / d));
+                }
+                pinchDistance = d;
+            }
+            return;
+        }
+        const dx = event.clientX - lastX;
+        const dy = event.clientY - lastY;
+        lastX = event.clientX;
+        lastY = event.clientY;
+        if (dragMode == 'orbit') {
+            yawOffset += dx * 0.4;
+            let pitch = basePitch + pitchOffset + dy * 0.3;
+            pitch = Math.min(90.0, Math.max(5.0, pitch));
+            pitchOffset = pitch - basePitch;
+        } else if (dragMode == 'pan') {
+            const ground = groundPoint(event.clientX, event.clientY);
+            if (ground && panAnchor) {
+                panX += panAnchor.x - ground.x;
+                panZ += panAnchor.z - ground.z;
+            }
+        } else if (dragMode == 'robot') {
+            const ground = groundPoint(event.clientX, event.clientY);
+            const robot = scene.robot;
+            if (ground && robot && robot.position) {
+                robot.position.x = ground.x + grabOffset.x;
+                robot.position.z = ground.z + grabOffset.z;
+                notifyRobot(false);
+            }
+        }
+    }
+
+    function pointerUp(event: PointerEvent) {
+        if (!interactive) {
+            return;
+        }
+        pointers.delete(event.pointerId);
+        if (dragMode == 'robot') {
+            notifyRobot(true);
+        }
+        if (pointers.size == 0) {
+            dragMode = 'none';
+        } else if (dragMode == 'pinch') {
+            dragMode = 'none';
+            pointers.clear();
+        }
+        panAnchor = null;
+    }
+
+    function wheel(event: WheelEvent) {
+        if (!interactive) {
+            return;
+        }
+        event.preventDefault();
+        if (dragMode == 'robot' && scene.robot) {
+            // Mentre si trascina il robot, la rotellina lo gira
+            const step = event.deltaY > 0 ? 5.0 : -5.0;
+            scene.robot.rotation = (((scene.robot.rotation ?? 0.0) + step) % 360.0 + 360.0) % 360.0;
+            notifyRobot(false);
+            return;
+        }
+        zoom = Math.min(6.0, Math.max(0.05, zoom * Math.exp(event.deltaY * 0.0012)));
+    }
+
+    function contextMenu(event: MouseEvent) {
+        if (interactive) {
+            event.preventDefault();
+        }
+    }
+
+    function doubleClick() {
+        if (interactive) {
+            resetView();
+        }
+    }
 
     let canRender = false;
     let gl: WebGL | undefined;
@@ -64,19 +273,26 @@
         gl.clearColour(0.0, 0.0, 0.0);
         gl.clear();
         if (robotFocus) {
-            gl.translate(0, 0, -3);
+            gl.translate(0, 0, -3 * zoom);
         } else {
-            gl.translate(0, 0, -30);
+            gl.translate(0, 0, -30 * zoom);
         }
         // Make unit meters
         gl.scale(0.01);
 
+        basePitch = 0.0;
         if (tilt) {
             if (robotFocus) {
-                gl.rotate(30, 1.0, 0.0, 0.0);
+                basePitch = 30.0;
             } else {
-                gl.rotate(45, 1.0, 0.0, 0.0);
+                basePitch = 45.0;
             }
+        }
+        if (camera == 'top') {
+            basePitch += 90.0;
+        }
+        if (tilt || pitchOffset != 0.0) {
+            gl.rotate(basePitch - (camera == 'top' ? 90.0 : 0.0) + pitchOffset, 1.0, 0.0, 0.0);
         }
         if (camera == 'adaptive') {
             if (gl.getCanvasAspect() >= 1.0) {
@@ -97,6 +313,12 @@
         }
         if (rotate) {
             gl.rotate(angle, 0.0, 1.0, 0.0);
+        }
+        if (yawOffset != 0.0) {
+            gl.rotate(yawOffset, 0.0, 1.0, 0.0);
+        }
+        if (panX != 0.0 || panZ != 0.0) {
+            gl.translate(-panX, 0.0, -panZ);
         }
         if (scene.robot && scene.robot.compiled && mapTexture) {
             const w = mapTexture.width / 2;
@@ -165,6 +387,7 @@
                 }
             }
         }
+        viewMatrix = m4.copy(gl.modelMatrix);
         if (mapTexture) {
             const w = mapTexture.width / 2;
             const h = mapTexture.height / 2;
@@ -294,6 +517,13 @@
             mapTexture = null;
             return;
         }
+        if (map === lastMap && mapTexture) {
+            // Stessa immagine: non serve ricaricarla
+            mapTexture.width = scene.mapWidth;
+            mapTexture.height = scene.mapHeight;
+            return;
+        }
+        lastMap = map;
         if (mapTexture) {
             gl.deleteTexture(mapTexture.texture);
         }
@@ -355,7 +585,9 @@
 
     onMount(() => {
         const canvas = document.getElementById(id);
+        canvasElement = canvas as HTMLCanvasElement | null;
         if (canvas) {
+            canvas.addEventListener('wheel', wheel, { passive: false });
             gl = WebGL.create(canvas as HTMLCanvasElement);
             if (gl) {
                 loadSceneItems(scene.objects, false, unresolved);
@@ -384,6 +616,7 @@
         }
     }
 
+    $: presetChanged(camera, tilt, robotFocus);
     $: checkEnabled(enabled);
     $: loadMapTexture(scene.map);
     $: setMapSize(scene);
@@ -391,4 +624,14 @@
     $: loadRobot(scene.robot, false, unresolved);
 </script>
 
-<canvas {id} class={$$props.class}></canvas>
+<canvas
+    {id}
+    class={$$props.class}
+    style={interactive ? 'touch-action: none; cursor: grab;' : ''}
+    on:pointerdown={pointerDown}
+    on:pointermove={pointerMove}
+    on:pointerup={pointerUp}
+    on:pointercancel={pointerUp}
+    on:contextmenu={contextMenu}
+    on:dblclick={doubleClick}
+></canvas>
