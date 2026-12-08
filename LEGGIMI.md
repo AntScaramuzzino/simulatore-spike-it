@@ -19,3 +19,5 @@ Altre modifiche:
 - riquadro «Modelli pronti» nella schermata iniziale, con i file della cartella `modelli/`.
 
 Cartella `modelli/`: `Robot_Base_motrice_3.mpd` e `Scena_WRO_InHouse_Livello1.spk` sono i file di esempio dell'autore originale; i tre tappeti di allenamento (2360 × 1140 mm) e il programma di prova sono stati creati per questa versione.
+
+Cartella `modelli/tappeti-fll/`: tappeti di gara FLL Challenge dal 2018-19 al 2026-27. Le immagini sono di FIRST e del Gruppo LEGO e **non** sono coperte dalla GPL: vedi `AVVISO.txt` nella cartella.

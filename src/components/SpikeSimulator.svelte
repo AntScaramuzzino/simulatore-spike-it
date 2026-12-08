@@ -329,6 +329,18 @@
     }
 
     $: startOrPauseSimulation(runSimulation);
+
+    const fllMats = [
+        { file: '2026-27_BIOGLOW', name: '2026-27 BIOGLOW' },
+        { file: '2025-26_UNEARTHED', name: '2025-26 UNEARTHED' },
+        { file: '2024-25_SUBMERGED', name: '2024-25 SUBMERGED' },
+        { file: '2023-24_MASTERPIECE', name: '2023-24 MASTERPIECE' },
+        { file: '2022-23_SUPERPOWERED', name: '2022-23 SUPERPOWERED' },
+        { file: '2021-22_CARGO_CONNECT', name: '2021-22 CARGO CONNECT' },
+        { file: '2020-21_REPLAY', name: '2020-21 REPLAY' },
+        { file: '2019-20_CITY_SHAPER', name: '2019-20 CITY SHAPER' },
+        { file: '2018-19_INTO_ORBIT', name: '2018-19 INTO ORBIT' }
+    ];
 </script>
 
 <div class="flex flex-col h-full p-2 overflow-y-scroll relative">
@@ -364,6 +376,16 @@
                 <li><a class="underline" href="modelli/Scena_WRO_InHouse_Livello1.spk" download>Scena di gara WRO (esempio dell'autore)</a></li>
                 <li><a class="underline" href="modelli/Programma_di_prova.llsp3" download>Programma di prova</a> (motori C+D, avanti 2 rotazioni)</li>
             </ul>
+            <div class="font-bold mt-2">Tappeti di gara FIRST LEGO League</div>
+            <ul class="list-disc ml-6 mt-1">
+                {#each fllMats as mat}
+                    <li><a class="underline" href="modelli/tappeti-fll/Tappeto_FLL_{mat.file}.spk" download>{mat.name}</a></li>
+                {/each}
+            </ul>
+            <div class="text-xs text-gray-600 mt-1">
+                Immagini dei tappeti © FIRST e Gruppo LEGO, per l'uso nelle attività FIRST LEGO League.
+                Solo l'immagine del tavolo: i modelli delle missioni non sono oggetti 3D.
+            </div>
         </div>
         <div class="m-2">
             Per costruire il modello del robot usa LeoCAD (<a href="https://www.leocad.org/" target="_blank">https://www.leocad.org/</a

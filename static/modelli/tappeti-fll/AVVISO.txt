@@ -1,0 +1,11 @@
+Tappeti di gara FIRST LEGO League Challenge, stagioni dal 2018-19 al 2026-27.
+
+Le immagini dei tappeti sono di FIRST e del Gruppo LEGO (tutti i diritti riservati) e sono
+destinate all'uso nelle attività FIRST LEGO League. Non sono coperte dalla licenza GPL del
+simulatore e non sono un prodotto ufficiale FIRST o LEGO.
+
+Origine delle immagini:
+- 2018-19 ... 2025-26: progetto GearsBot (github.com/QuirkyCort/gears, cartella public/textures/maps/FLL);
+- 2026-27 BIOGLOW: ritaglio dalla figura del campo nel Robot Game Rulebook ufficiale (firstlegoleague.it).
+
+Ogni file .spk contiene l'immagine dell'intero tavolo (2360 x 1140 mm). Non ci sono modelli 3D delle missioni: in alcune stagioni (fino al 2022-23) i modelli compaiono solo fotografati dall'alto, come parte dell'immagine.
